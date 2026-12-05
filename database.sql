@@ -1,0 +1,10 @@
+begin;
+create table public.companies (id uuid primary key default gen_random_uuid(), name text not null check (length(trim(name)) > 0));
+create table public.company_members (user_id uuid not null references auth.users on delete cascade, company_id uuid not null references public.companies on delete cascade, primary key(user_id,company_id));
+alter table public.companies enable row level security;
+alter table public.company_members enable row level security;
+revoke all on public.companies, public.company_members from anon, authenticated;
+grant select on public.companies, public.company_members to authenticated;
+create policy own_memberships on public.company_members for select to authenticated using (user_id=(select auth.uid()));
+create policy member_companies on public.companies for select to authenticated using (exists(select 1 from public.company_members m where m.company_id=companies.id and m.user_id=(select auth.uid())));
+commit;
